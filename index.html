@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Formato Inspección de Vehículos - GHT | Falcon Farms</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+  <style>
+    body { font-family: 'Times New Roman', Times, serif; background-color: #f4f6f4; color: #111827; }
+    .font-ui { font-family: system-ui, -apple-system, sans-serif; }
+    .ff-green { background-color: #2a8b37; }
+    .ff-green-text { color: #2a8b37; }
+    .sig-pad { touch-action: none; cursor: crosshair; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff; }
+      .sheet-card { box-shadow: none !important; border: none !important; margin: 0 !important; padding: 0 !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-12">
+
+  <header class="no-print sticky top-0 z-40 bg-white border-b-2 border-[#2a8b37] shadow-sm font-ui">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-lg ff-green text-white font-bold flex items-center justify-center text-sm shadow">
+          GHT
+        </div>
+        <div>
+          <h1 class="text-base font-bold text-gray-900 leading-tight">Inspección Vehículos Pasajeros (Rutas GHT)</h1>
+          <p class="text-xs text-gray-500">Finca Torremolinos • Falcon Farms de Colombia S.A.</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <span id="sync-badge" class="px-3 py-1.5 rounded-full bg-green-100 text-green-800 font-semibold border border-green-300">
+          ● Conectado a Sheet
+        </span>
+        <button onclick="openConfigModal()" class="px-3 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-800 font-semibold border border-gray-300">
+          ⚙️ URL Google Sheet
+        </button>
+        <button onclick="nuevoRegistro()" class="px-3 py-2 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 font-semibold border border-amber-300">
+          🧹 Limpiar Formulario
+        </button>
+        <button onclick="guardarInspeccion()" class="px-4 py-2 rounded-lg ff-green hover:bg-green-800 text-white font-bold shadow">
+          💾 Guardar Inspección
+        </button>
+        <button onclick="exportarExcel()" class="px-4 py-2 rounded-lg bg-red-700 hover:bg-red-800 text-white font-bold shadow">
+          ⬇️ Descargar Excel
+        </button>
+        <button onclick="window.print()" class="px-3 py-2 rounded-lg bg-gray-800 hover:bg-black text-white font-semibold">
+          🖨️ Imprimir / PDF
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-3 sm:px-6 mt-5">
+    <div class="sheet-card bg-white border-2 border-gray-800 shadow-lg p-4 sm:p-6">
+
+      <table class="w-full border-collapse border border-gray-800 text-xs sm:text-sm mb-3">
+        <tr>
+          <td rowspan="3" class="border border-gray-800 p-2 w-1/4 text-center align-middle bg-green-50/40">
+            <div class="font-bold text-lg ff-green-text tracking-wide">FALCON FARMS</div>
+            <div class="text-xs font-semibold text-gray-700">FINCA TORREMOLINOS • GHT</div>
+          </td>
+          <td rowspan="3" class="border border-gray-800 p-2 w-2/4 text-center align-middle font-bold text-base sm:text-lg">
+            FORMATO INSPECCIÓN DE VEHÍCULOS
+          </td>
+          <td class="border border-gray-800 px-2 py-1 w-1/4 font-semibold">Versión 1</td>
+        </tr>
+        <tr>
+          <td class="border border-gray-800 px-2 py-1 font-semibold">Fecha: 30/12/2024</td>
+        </tr>
+        <tr>
+          <td class="border border-gray-800 px-2 py-1 font-semibold">Página 1 de 1</td>
+        </tr>
+      </table>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 border border-gray-800 mb-3 text-xs sm:text-sm">
+        <div class="lg:col-span-8 divide-y divide-gray-800 border-b lg:border-b-0 lg:border-r border-gray-800">
+          <div class="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-gray-800">
+            <div class="p-2 flex flex-col gap-1">
+              <label class="font-bold">Fecha de Inspección:</label>
+              <input type="date" id="fechaInspeccion" class="border border-gray-400 rounded px-2 py-1 text-sm" />
+            </div>
+            <div class="p-2 flex flex-col gap-1">
+              <label class="font-bold">Tipo de vehículo:</label>
+              <input type="text" id="tipoVehiculo" placeholder="Ej. Buseta / Van / Microbús" class="border border-gray-400 rounded px-2 py-1 text-sm" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-gray-800">
+            <div class="p-2 flex flex-col gap-1">
+              <label class="font-bold">Número de tarjeta de propiedad:</label>
+              <input type="text" id="tarjetaPropiedad" class="border border-gray-400 rounded px-2 py-1 text-sm" />
+            </div>
+            <div class="p-2 flex flex-col gap-1">
+              <label class="font-bold">Placa del vehículo:</label>
+              <input type="text" id="placaVehiculo" placeholder="ABC-123" class="uppercase font-bold border border-gray-400 rounded px-2 py-1 text-sm" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-gray-800">
+            <div class="p-2 flex flex-col gap-1">
+              <label class="font-bold">Nombre y apellidos del conductor:</label>
+              <input type="text" id="nombreConductor" class="border border-gray-400 rounded px-2 py-1 text-sm" />
+            </div>
+            <div class="p-2 flex flex-col gap-1">
+              <label class="font-bold">Modelo del vehículo:</label>
+              <input type="text" id="modeloVehiculo" placeholder="Ej. 2022" class="border border-gray-400 rounded px-2 py-1 text-sm" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-gray-800">
+            <div class="p-2 flex flex-col gap-1">
+              <label class="font-bold">Fecha revisión tecnicomecánica:</label>
+              <input type="date" id="fechaTecno" class="border border-gray-400 rounded px-2 py-1 text-sm" />
+            </div>
+            <div class="p-2 flex flex-col gap-1">
+              <label class="font-bold">Número de la licencia de conducción - conductor:</label>
+              <input type="text" id="licenciaConductor" class="border border-gray-400 rounded px-2 py-1 text-sm" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-gray-800">
+            <div class="p-2 flex flex-col gap-1">
+              <label class="font-bold">Fecha de vencimiento del SOAT:</label>
+              <input type="date" id="fechaSoat" class="border border-gray-400 rounded px-2 py-1 text-sm" />
+            </div>
+            <div class="p-2 flex flex-col gap-1">
+              <label class="font-bold">Fecha último cambio de aceite:</label>
+              <input type="date" id="fechaAceite" class="border border-gray-400 rounded px-2 py-1 text-sm" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-gray-800">
+            <div class="p-2 flex flex-col gap-1">
+              <label class="font-bold">Fecha último mantenimiento preventivo (nombre del taller):</label>
+              <input type="text" id="ultimoMantenimiento" placeholder="Fecha y nombre del taller" class="border border-gray-400 rounded px-2 py-1 text-sm" />
+            </div>
+            <div class="p-2 flex flex-col gap-1">
+              <label class="font-bold">Kilometraje actual:</label>
+              <input type="number" id="kilometraje" placeholder="0" class="border border-gray-400 rounded px-2 py-1 text-sm" />
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-4 p-2 flex flex-col justify-between bg-gray-50">
+          <div class="text-center font-bold text-xs leading-snug mb-1">
+            Indique con un círculo (clic) en qué parte el vehículo tiene alguna condición defectuosa
+          </div>
+          <div class="relative mx-auto border border-gray-400 bg-white rounded overflow-hidden">
+            <canvas id="vehicleDiagram" width="280" height="220" class="cursor-pointer block"></canvas>
+          </div>
+          <div class="no-print flex justify-between items-center mt-1.5 text-xs font-ui">
+            <span class="text-gray-600" id="defectCount">0 marcas en diagrama</span>
+            <button type="button" onclick="clearDiagram()" class="text-red-700 hover:underline font-semibold">Borrar marcas</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="no-print mb-3 p-2.5 rounded-lg bg-green-50 border border-[#2a8b37] flex flex-wrap items-center justify-between gap-2 text-xs font-ui">
+        <div class="flex flex-wrap gap-4 font-bold">
+          <span class="text-green-800">✅ Buen Estado: <span id="count-buen">0</span></span>
+          <span class="text-red-700">❌ Mal Estado: <span id="count-mal">0</span></span>
+          <span class="text-gray-700">⚪ N/A: <span id="count-na">0</span></span>
+        </div>
+        <button type="button" onclick="marcarTodoBueno()" class="px-3 py-1 rounded bg-white border border-green-700 text-green-800 hover:bg-green-100 font-semibold">
+          Marcar pendientes en Buen Estado
+        </button>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full border-collapse border border-gray-800 text-xs sm:text-sm">
+          <thead>
+            <tr class="ff-green text-white font-bold text-center">
+              <th colspan="2" class="border border-gray-800 p-2 text-left">LISTA DE CHEQUEO</th>
+              <th class="border border-gray-800 p-2 w-20">BUEN<br>ESTADO</th>
+              <th class="border border-gray-800 p-2 w-20">MAL<br>ESTADO</th>
+              <th class="border border-gray-800 p-2 w-16">N / A</th>
+              <th class="border border-gray-800 p-2 w-64">OBSERVACIONES</th>
+            </tr>
+          </thead>
+          <tbody id="checklist-body"></tbody>
+        </table>
+      </div>
+
+      <div class="border border-t-0 border-gray-800 p-2 mt-2">
+        <label class="font-bold text-xs sm:text-sm block mb-1">
+          OBSERVACIONES: (Relacione las novedades adicionales identificadas)
+        </label>
+        <textarea id="observacionesGenerales" rows="3" class="w-full border border-gray-400 rounded p-2 text-xs sm:text-sm" placeholder="Describa aquí las novedades encontradas..."></textarea>
+      </div>
+
+      <div class="border border-t-0 border-gray-800 p-2 text-xs leading-relaxed bg-gray-50">
+        A continuación constato que la información suministrada es certera y veraz. De encontrar condiciones inseguras o defectos en el vehículo se reportarán al área de SST, quienes a su vez notificarán al propietario del vehículo para realizar las respectivas correcciones a que haya lugar.
+      </div>
+
+      <div class="border border-t-0 border-gray-800 p-2 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
+        <div>
+          <label class="font-bold block mb-1">Nombre de quien elabora:</label>
+          <input type="text" id="nombreElabora" class="w-full border border-gray-400 rounded px-2 py-1" />
+        </div>
+        <div>
+          <label class="font-bold block mb-1">Ruta / Empresa Transportadora (Opcional):</label>
+          <input type="text" id="rutaEmpresa" placeholder="Ej. Ruta Suesca - Gachancipá" class="w-full border border-gray-400 rounded px-2 py-1" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 border border-t-0 border-gray-800 divide-y md:divide-y-0 md:divide-x divide-gray-800 text-xs sm:text-sm">
+        <div class="p-3 flex flex-col gap-2">
+          <div class="flex justify-between items-center">
+            <span class="font-bold">NOMBRE Y FIRMA DEL CONDUCTOR</span>
+            <button type="button" onclick="clearSig('sigConductor')" class="no-print text-xs text-red-700 hover:underline font-ui">Limpiar firma</button>
+          </div>
+          <canvas id="sigConductor" width="380" height="100" class="sig-pad w-full h-24 border border-dashed border-gray-500 rounded bg-white"></canvas>
+          <div class="flex items-center gap-2">
+            <label class="font-bold">C.C. N°:</label>
+            <input type="text" id="ccConductor" class="flex-1 border border-gray-400 rounded px-2 py-1" />
+          </div>
+        </div>
+
+        <div class="p-3 flex flex-col gap-2">
+          <div class="flex justify-between items-center">
+            <span class="font-bold">FIRMA JEFE INMEDIATO / SST</span>
+            <button type="button" onclick="clearSig('sigJefe')" class="no-print text-xs text-red-700 hover:underline font-ui">Limpiar firma</button>
+          </div>
+          <canvas id="sigJefe" width="380" height="100" class="sig-pad w-full h-24 border border-dashed border-gray-500 rounded bg-white"></canvas>
+          <div class="flex items-center gap-2">
+            <label class="font-bold">C.C. N°:</label>
+            <input type="text" id="ccJefe" class="flex-1 border border-gray-400 rounded px-2 py-1" />
+          </div>
+        </div>
+      </div>
+
+      <table class="w-full border-collapse border border-t-0 border-gray-800 text-xs">
+        <tr class="bg-gray-100 font-bold text-center">
+          <td class="border border-gray-800 p-1.5 w-32">ACTUALIZACIÓN N°</td>
+          <td class="border border-gray-800 p-1.5">DESCRIPCIÓN DEL CAMBIO</td>
+          <td class="border border-gray-800 p-1.5 w-28">FECHA</td>
+          <td class="border border-gray-800 p-1.5 w-64">APROBÓ</td>
+        </tr>
+        <tr class="text-center">
+          <td class="border border-gray-800 p-1.5">1</td>
+          <td class="border border-gray-800 p-1.5">Creación del documento</td>
+          <td class="border border-gray-800 p-1.5">01/12/2024</td>
+          <td class="border border-gray-800 p-1.5">Giselle Vanessa Beltrán - Guía ARL Sura</td>
+        </tr>
+      </table>
+    </div>
+
+    <!-- Base central de todas las rutas, buses y conductores en Google Sheets -->
+    <section class="no-print mt-6 bg-white border border-gray-300 rounded-xl p-4 shadow-sm font-ui">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <h2 class="text-sm font-bold text-gray-900">🚐 Todas las inspecciones guardadas en Google Sheets (<span id="sheet-count">0</span>)</h2>
+          <p class="text-xs text-gray-500">Cada bus y conductor queda guardado sin borrarse. Elige cualquiera para verlo, descargarlo o pasarlo a la pestaña de formato.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <input type="text" id="filtroSheet" oninput="renderSheetRecords()" placeholder="Buscar placa, conductor o ruta..." class="border border-gray-300 rounded-lg px-3 py-1.5 text-xs w-56" />
+          <button onclick="consultarSheetRecords()" class="px-3 py-1.5 rounded-lg ff-green text-white text-xs font-bold">
+            🔄 Actualizar desde Sheet
+          </button>
+        </div>
+      </div>
+      <div id="sheet-records-list" class="overflow-x-auto text-xs">
+        <p class="text-gray-400 py-3">Cargando registros desde Google Sheets...</p>
+      </div>
+    </section>
+  </main>
+
+  <div id="configModal" class="no-print hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 font-ui">
+    <div class="bg-white rounded-xl max-w-md w-full p-5 shadow-xl space-y-3">
+      <h3 class="text-base font-bold text-gray-900">Conectar con Google Sheets (Apps Script)</h3>
+      <p class="text-xs text-gray-600">
+        URL activa para guardar y consultar inspecciones en Google Sheets (<code>.../exec</code>).
+      </p>
+      <input type="url" id="scriptUrlInput" placeholder="https://script.google.com/macros/s/.../exec" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs" />
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeConfigModal()" class="px-3 py-1.5 rounded-lg bg-gray-100 text-gray-700 text-xs font-semibold">Cancelar</button>
+        <button onclick="saveConfigUrl()" class="px-4 py-1.5 rounded-lg ff-green text-white text-xs font-bold">Guardar URL</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CHECKLIST_SECTIONS = [
+      {
+        category: "NIVELES",
+        items: [
+          "LÍQUIDO REFRIGERANTE DE RADIADOR",
+          "LÍQUIDO DE FRENOS",
+          "ACEITE MOTOR",
+          "NIVEL LÍQUIDO HIDRAÚLICO",
+          "AGUA DE LIMPIAVIDRIOS"
+        ]
+      },
+      {
+        category: "PEDALES (verifique elemento antideslizante, rangos de desplazamiento y graduación)",
+        items: [
+          "ACELERADOR (uniformidad)",
+          "CLUTCH O EMBRAGUE",
+          "FRENO (agarre)"
+        ]
+      },
+      {
+        category: "LUCES (revise uniformidad, intensidad, estado de carcasas plásticas)",
+        items: [
+          "LUCES (altas, medias y bajas)",
+          "DIRECCIONALES",
+          "ESTACIONARIAS",
+          "STOPS (luces de freno)",
+          "TESTIGOS DEL TABLERO",
+          "LUZ DE REVERSA",
+          "LUCES INTERNAS"
+        ]
+      },
+      {
+        category: "EQUIPO DE CARRETERA Y BOTIQUIN: (gasas, esparadrapo, guantes quirurgicos, isodine, curas)",
+        items: [
+          "EXTINTOR (BC - ABC)",
+          "FECHA DE VENCIMIENTO DEL EXTINTOR",
+          "LLANTA DE REPUESTO (2 mm de profundidad de labrado y aire)",
+          "CRUCETA ACORDE A LOS PERNOS",
+          "2 SEÑALES REFLECTIVAS EN TRIANGULO CON SOPORTE PARA UBICACIÓN VERTICAL O LAMPARAS DE LUZ AMARILLA INTERMITENTE",
+          "2 TACOS",
+          "CAJA DE HERRAMIENTA MÍNIMO CON ALICATE, DESTORNILLADORES, LLAVES DE EXPANSIÓN Y LLAVES FIJAS (vehículo operativo medidor de presión de aire)",
+          "LINTERNA",
+          "GATO",
+          "BOTIQUÍN PRIMEROS AUXILIOS (gasas antisépticas, tapabocas, esparadrapo, tijeras, vendas elásticas, guantes quirúrgicos, yodopovidona, curas)"
+        ]
+      },
+      {
+        category: "VARIOS",
+        items: [
+          "LLANTAS (labrado 2 mm de profundidad y aire)",
+          "BATERÍA (borner, sin corrosión, sulfatación)",
+          "RINES (verificar que no tengan golpes o fisuras)",
+          "CINTURÓN DE SEGURIDAD EN TODOS LOS PUESTOS (ajuste de hebillas, estado de correas, anclajes a piso y parales, prueba de impacto)",
+          "PITO REVERSA (vehículos operativos)",
+          "PITO",
+          "FRENO DE EMERGENCIA",
+          "ESPEJOS LATERALES Y CABINA (sin fisuras)",
+          "ESTADO CARCASA LUCES",
+          "PLUMILLAS/LIMPIAPARABRISAS (no dejar marcas de agua durante el recorrido)",
+          "TAPIZADO",
+          "PANORÁMICO (sin fisuras)"
+        ]
+      }
+    ];
+
+    const STORAGE_RECORDS_KEY = 'ght_inspecciones_vehiculos_v1';
+    const STORAGE_URL_KEY = 'ght_apps_script_url_v1';
+    const DEFAULT_GHT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwOHjxYKvadk9oQfABIYOmbOc57i38KeQcmf3QyC_R9t33NyhXK4ERDzeThC1ufh3BjGQ/exec';
+
+    let itemStates = {};
+    let defectCircles = [];
+    let sheetRecordsCache = [];
+
+    function getActiveScriptUrl() {
+      const saved = localStorage.getItem(STORAGE_URL_KEY);
+      return (saved !== null ? saved : DEFAULT_GHT_SCRIPT_URL).trim();
+    }
+
+    function renderChecklist() {
+      const tbody = document.getElementById('checklist-body');
+      let html = '';
+      let globalIdx = 0;
+
+      CHECKLIST_SECTIONS.forEach((sec, sIdx) => {
+        if (sIdx > 0) {
+          html += `<tr><td colspan="6" class="bg-gray-200 h-2 border border-gray-800"></td></tr>`;
+        }
+        sec.items.forEach((itemText, iIdx) => {
+          const id = globalIdx++;
+          itemStates[id] = itemStates[id] || { status: '', obs: '' };
+          const st = itemStates[id].status;
+          const isExtDate = itemText.includes('FECHA DE VENCIMIENTO DEL EXTINTOR');
+
+          html += `<tr id="row-${id}" class="${st === 'MALO' ? 'bg-red-50' : st === 'BUENO' ? 'bg-green-50/40' : 'bg-white'}">`;
+          if (iIdx === 0) {
+            html += `<td rowspan="${sec.items.length}" class="border border-gray-800 p-2 font-bold text-center align-middle bg-gray-100 w-44 text-xs">${sec.category}</td>`;
+          }
+          html += `
+            <td class="border border-gray-800 px-2 py-1.5 font-medium">${itemText}</td>
+            <td class="border border-gray-800 text-center">
+              <input type="radio" name="chk_${id}" value="BUENO" ${st === 'BUENO' ? 'checked' : ''} onchange="setItemStatus(${id}, 'BUENO')" class="w-4 h-4 accent-[#2a8b37] cursor-pointer" />
+            </td>
+            <td class="border border-gray-800 text-center">
+              <input type="radio" name="chk_${id}" value="MALO" ${st === 'MALO' ? 'checked' : ''} onchange="setItemStatus(${id}, 'MALO')" class="w-4 h-4 accent-red-700 cursor-pointer" />
+            </td>
+            <td class="border border-gray-800 text-center">
+              <input type="radio" name="chk_${id}" value="NA" ${st === 'NA' ? 'checked' : ''} onchange="setItemStatus(${id}, 'NA')" class="w-4 h-4 accent-gray-700 cursor-pointer" />
+            </td>
+            <td class="border border-gray-800 p-1">
+              <input type="${isExtDate ? 'date' : 'text'}" value="${itemStates[id].obs}" oninput="setItemObs(${id}, this.value)" placeholder="${isExtDate ? '' : 'Observación...'}" class="w-full border border-gray-300 rounded px-1.5 py-0.5 text-xs" />
+            </td>
+          </tr>`;
+        });
+      });
+
+      tbody.innerHTML = html;
+      updateCounters();
+    }
+
+    function setItemStatus(id, status) {
+      itemStates[id].status = status;
+      const tr = document.getElementById(`row-${id}`);
+      tr.className = status === 'MALO' ? 'bg-red-50' : status === 'BUENO' ? 'bg-green-50/40' : 'bg-white';
+      updateCounters();
+    }
+
+    function setItemObs(id, val) {
+      itemStates[id].obs = val;
+    }
+
+    function updateCounters() {
+      let b = 0, m = 0, n = 0;
+      Object.values(itemStates).forEach(v => {
+        if (v.status === 'BUENO') b++;
+        else if (v.status === 'MALO') m++;
+        else if (v.status === 'NA') n++;
+      });
+      document.getElementById('count-buen').textContent = b;
+      document.getElementById('count-mal').textContent = m;
+      document.getElementById('count-na').textContent = n;
+    }
+
+    function marcarTodoBueno() {
+      Object.keys(itemStates).forEach(id => {
+        if (!itemStates[id].status) {
+          itemStates[id].status = 'BUENO';
+        }
+      });
+      renderChecklist();
+    }
+
+    function drawVehicleDiagram() {
+      const canvas = document.getElementById('vehicleDiagram');
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      ctx.strokeStyle = '#1f2937';
+      ctx.lineWidth = 1.5;
+      ctx.font = 'bold 10px sans-serif';
+      ctx.fillStyle = '#374151';
+
+      ctx.fillText('LATERAL IZQ.', 14, 14);
+      ctx.strokeRect(14, 20, 120, 42);
+      ctx.beginPath(); ctx.arc(40, 62, 10, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(108, 62, 10, 0, Math.PI * 2); ctx.stroke();
+
+      ctx.fillText('LATERAL DER.', 150, 14);
+      ctx.strokeRect(150, 20, 116, 42);
+      ctx.beginPath(); ctx.arc(176, 62, 10, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(240, 62, 10, 0, Math.PI * 2); ctx.stroke();
+
+      ctx.fillText('FRONTAL', 24, 96);
+      ctx.strokeRect(20, 102, 54, 48);
+      ctx.strokeRect(26, 108, 42, 18);
+
+      ctx.fillText('TRASERA', 96, 96);
+      ctx.strokeRect(92, 102, 54, 48);
+      ctx.strokeRect(98, 108, 42, 16);
+
+      ctx.fillText('SUPERIOR / TECHO', 164, 96);
+      ctx.strokeRect(164, 102, 100, 96);
+      ctx.strokeRect(174, 114, 80, 72);
+
+      defectCircles.forEach(pt => {
+        ctx.beginPath();
+        ctx.strokeStyle = '#dc2626';
+        ctx.lineWidth = 2.5;
+        ctx.arc(pt.x, pt.y, 11, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+
+      document.getElementById('defectCount').textContent = `${defectCircles.length} marca(s) en diagrama`;
+    }
+
+    function clearDiagram() {
+      defectCircles = [];
+      drawVehicleDiagram();
+    }
+
+    function initSignatureCanvas(canvasId) {
+      const canvas = document.getElementById(canvasId);
+      const ctx = canvas.getContext('2d');
+      let drawing = false;
+
+      const getPos = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+          x: (clientX - rect.left) * (canvas.width / rect.width),
+          y: (clientY - rect.top) * (canvas.height / rect.height)
+        };
+      };
+
+      const start = (e) => {
+        drawing = true;
+        const p = getPos(e);
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+      };
+      const move = (e) => {
+        if (!drawing) return;
+        e.preventDefault();
+        const p = getPos(e);
+        ctx.lineWidth = 2;
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = '#111827';
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+      };
+      const end = () => { drawing = false; };
+
+      canvas.addEventListener('mousedown', start);
+      canvas.addEventListener('mousemove', move);
+      window.addEventListener('mouseup', end);
+      canvas.addEventListener('touchstart', start, { passive: false });
+      canvas.addEventListener('touchmove', move, { passive: false });
+      canvas.addEventListener('touchend', end);
+    }
+
+    function clearSig(id) {
+      const c = document.getElementById(id);
+      c.getContext('2d').clearRect(0, 0, c.width, c.height);
+    }
+
+    function drawBase64OnCanvas(canvasId, base64Str) {
+      clearSig(canvasId);
+      if (!base64Str || base64Str.indexOf('base64,') === -1) return;
+      const canvas = document.getElementById(canvasId);
+      const ctx = canvas.getContext('2d');
+      const img = new Image();
+      img.onload = () => ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      img.src = base64Str;
+    }
+
+    function isCanvasBlank(canvas) {
+      const ctx = canvas.getContext('2d');
+      const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+      for (let i = 3; i < pixels.length; i += 4) {
+        if (pixels[i] !== 0) return false;
+      }
+      return true;
+    }
+
+    function collectFormData() {
+      const flatItems = [];
+      let idx = 0;
+      CHECKLIST_SECTIONS.forEach(sec => {
+        sec.items.forEach(item => {
+          flatItems.push({
+            categoria: sec.category,
+            item,
+            estado: itemStates[idx]?.status || '',
+            observacion: itemStates[idx]?.obs || ''
+          });
+          idx++;
+        });
+      });
+
+      const cConductor = document.getElementById('sigConductor');
+      const cJefe = document.getElementById('sigJefe');
+
+      return {
+        id: 'INSP-' + Date.now(),
+        fechaInspeccion: document.getElementById('fechaInspeccion').value,
+        tipoVehiculo: document.getElementById('tipoVehiculo').value.trim(),
+        tarjetaPropiedad: document.getElementById('tarjetaPropiedad').value.trim(),
+        placaVehiculo: document.getElementById('placaVehiculo').value.trim().toUpperCase(),
+        nombreConductor: document.getElementById('nombreConductor').value.trim(),
+        modeloVehiculo: document.getElementById('modeloVehiculo').value.trim(),
+        fechaTecno: document.getElementById('fechaTecno').value,
+        licenciaConductor: document.getElementById('licenciaConductor').value.trim(),
+        fechaSoat: document.getElementById('fechaSoat').value,
+        fechaAceite: document.getElementById('fechaAceite').value,
+        ultimoMantenimiento: document.getElementById('ultimoMantenimiento').value.trim(),
+        kilometraje: document.getElementById('kilometraje').value,
+        observacionesGenerales: document.getElementById('observacionesGenerales').value.trim(),
+        nombreElabora: document.getElementById('nombreElabora').value.trim(),
+        rutaEmpresa: document.getElementById('rutaEmpresa').value.trim(),
+        ccConductor: document.getElementById('ccConductor').value.trim(),
+        ccJefe: document.getElementById('ccJefe').value.trim(),
+        marcasDiagrama: defectCircles.length,
+        firmaConductorBase64: isCanvasBlank(cConductor) ? '' : cConductor.toDataURL('image/png'),
+        firmaJefeBase64: isCanvasBlank(cJefe) ? '' : cJefe.toDataURL('image/png'),
+        items: flatItems
+      };
+    }
+
+    function applyRecordToForm(rec) {
+      document.getElementById('fechaInspeccion').value = rec.fechaInspeccion || '';
+      document.getElementById('tipoVehiculo').value = rec.tipoVehiculo || '';
+      document.getElementById('tarjetaPropiedad').value = rec.tarjetaPropiedad || '';
+      document.getElementById('placaVehiculo').value = rec.placaVehiculo || '';
+      document.getElementById('nombreConductor').value = rec.nombreConductor || '';
+      document.getElementById('modeloVehiculo').value = rec.modeloVehiculo || '';
+      document.getElementById('fechaTecno').value = rec.fechaTecno || '';
+      document.getElementById('licenciaConductor').value = rec.licenciaConductor || '';
+      document.getElementById('fechaSoat').value = rec.fechaSoat || '';
+      document.getElementById('fechaAceite').value = rec.fechaAceite || '';
+      document.getElementById('ultimoMantenimiento').value = rec.ultimoMantenimiento || '';
+      document.getElementById('kilometraje').value = rec.kilometraje || '';
+      document.getElementById('observacionesGenerales').value = rec.observacionesGenerales || '';
+      document.getElementById('nombreElabora').value = rec.nombreElabora || '';
+      document.getElementById('rutaEmpresa').value = rec.rutaEmpresa || '';
+      document.getElementById('ccConductor').value = rec.ccConductor || '';
+      document.getElementById('ccJefe').value = rec.ccJefe || '';
+
+      const byLabel = {};
+      (rec.items || []).forEach(it => {
+        byLabel[String(it.item || '').trim().toUpperCase()] = it;
+      });
+
+      let idx = 0;
+      CHECKLIST_SECTIONS.forEach(sec => {
+        sec.items.forEach(label => {
+          const found = byLabel[label.toUpperCase()] || {};
+          itemStates[idx] = {
+            status: found.estado || '',
+            obs: found.observacion || ''
+          };
+          idx++;
+        });
+      });
+
+      renderChecklist();
+      drawBase64OnCanvas('sigConductor', rec.firmaConductorBase64 || '');
+      drawBase64OnCanvas('sigJefe', rec.firmaJefeBase64 || '');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    async function enviarRecordAFormatoSheet(rec) {
+      const url = getActiveScriptUrl();
+      if (!url) return;
+      await fetch(url, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(Object.assign({}, rec, { action: 'cargarEnFormato' }))
+      });
+      alert(`Registro de ${rec.placaVehiculo || 'vehículo'} enviado a la pestaña INSP. VEHICULOS PASAJEROS.`);
+    }
+
+    async function guardarInspeccion() {
+      const data = collectFormData();
+      if (!data.placaVehiculo || !data.nombreConductor) {
+        alert('Por favor ingresa al menos la Placa del vehículo y el Nombre del conductor.');
+        return;
+      }
+
+      const list = JSON.parse(localStorage.getItem(STORAGE_RECORDS_KEY) || '[]');
+      list.unshift(data);
+      localStorage.setItem(STORAGE_RECORDS_KEY, JSON.stringify(list));
+
+      const url = getActiveScriptUrl();
+      if (url) {
+        try {
+          await fetch(url, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(data)
+          });
+          updateBadge(true, '● Sincronizado con Sheet');
+          setTimeout(consultarSheetRecords, 1200);
+        } catch (err) {
+          updateBadge(false, '● Guardado local (sin red)');
+        }
+      }
+      alert('Inspección guardada en REGISTROS_GHT y reflejada en INSP. VEHICULOS PASAJEROS.');
+    }
+
+    async function consultarSheetRecords() {
+      const url = getActiveScriptUrl();
+      const container = document.getElementById('sheet-records-list');
+      if (!url) {
+        container.innerHTML = '<p class="text-gray-500 py-2">Configura la URL de Google Apps Script para consultar todos los registros.</p>';
+        return;
+      }
+      try {
+        const res = await fetch(`${url}?action=list`);
+        const json = await res.json();
+        if (json.ok && Array.isArray(json.records)) {
+          sheetRecordsCache = json.records;
+          document.getElementById('sheet-count').textContent = sheetRecordsCache.length;
+          renderSheetRecords();
+        }
+      } catch (err) {
+        container.innerHTML = '<p class="text-amber-700 py-2">No se pudo leer la lista desde Apps Script. Verifica que el despliegue tenga acceso a "Cualquier persona".</p>';
+      }
+    }
+
+    function renderSheetRecords() {
+      const q = (document.getElementById('filtroSheet').value || '').trim().toLowerCase();
+      const container = document.getElementById('sheet-records-list');
+      const filtered = sheetRecordsCache.filter(r => {
+        if (!q) return true;
+        return [r.placaVehiculo, r.nombreConductor, r.rutaEmpresa, r.fechaInspeccion]
+          .some(v => String(v || '').toLowerCase().includes(q));
+      });
+
+      if (!filtered.length) {
+        container.innerHTML = '<p class="text-gray-400 py-3">No hay inspecciones que coincidan con el filtro.</p>';
+        return;
+      }
+
+      const rowsHtml = filtered.map((r, i) => {
+        const realIdx = sheetRecordsCache.indexOf(r);
+        return `
+          <tr class="border-b hover:bg-green-50/40">
+            <td class="py-2 px-2 font-bold">${r.fechaInspeccion || '-'}</td>
+            <td class="py-2 px-2 font-bold text-[#2a8b37]">${r.placaVehiculo || '-'}</td>
+            <td class="py-2 px-2">${r.nombreConductor || '-'}</td>
+            <td class="py-2 px-2">${r.rutaEmpresa || '-'}</td>
+            <td class="py-2 px-2">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${r.cantMalos > 0 ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800'}">
+                ${r.cantMalos > 0 ? r.cantMalos + ' novedad(es)' : 'Sin novedades'}
+              </span>
+            </td>
+            <td class="py-2 px-2 text-right whitespace-nowrap space-x-1">
+              <button onclick="verRegistroEnPantalla(${realIdx})" class="px-2.5 py-1 rounded bg-gray-100 hover:bg-gray-200 font-semibold">Ver aquí</button>
+              <button onclick="enviarRegistroAFormato(${realIdx})" class="px-2.5 py-1 rounded bg-green-700 hover:bg-green-800 text-white font-semibold">Pasar a Formato</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      container.innerHTML = `
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b-2 border-gray-300 text-gray-600 uppercase text-[11px]">
+              <th class="py-1.5 px-2">Fecha</th>
+              <th class="py-1.5 px-2">Placa</th>
+              <th class="py-1.5 px-2">Conductor</th>
+              <th class="py-1.5 px-2">Ruta / Empresa</th>
+              <th class="py-1.5 px-2">Estado</th>
+              <th class="py-1.5 px-2 text-right">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      `;
+    }
+
+    function verRegistroEnPantalla(idx) {
+      const rec = sheetRecordsCache[idx];
+      if (rec) applyRecordToForm(rec);
+    }
+
+    function enviarRegistroAFormato(idx) {
+      const rec = sheetRecordsCache[idx];
+      if (rec) enviarRecordAFormatoSheet(rec);
+    }
+
+    async function exportarExcel() {
+      const data = collectFormData();
+      const wb = new ExcelJS.Workbook();
+      const ws = wb.addWorksheet('INSP. VEHICULOS PASAJEROS', {
+        views: [{ showGridLines: true }]
+      });
+
+      ws.columns = [
+        { width: 28 },
+        { width: 52 },
+        { width: 16 },
+        { width: 14 },
+        { width: 12 },
+        { width: 42 }
+      ];
+
+      const thinBorder = {
+        top: { style: 'thin', color: { argb: 'FF1F2937' } },
+        left: { style: 'thin', color: { argb: 'FF1F2937' } },
+        bottom: { style: 'thin', color: { argb: 'FF1F2937' } },
+        right: { style: 'thin', color: { argb: 'FF1F2937' } }
+      };
+
+      const greenHeaderFill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF2A8B37' } };
+      const sectionFill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE5E7EB' } };
+      const badRowFill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEE2E2' } };
+      const goodRowFill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF0FDF4' } };
+
+      ws.mergeCells('A1:B3');
+      ws.getCell('A1').value = 'FALCON FARMS\nFINCA TORREMOLINOS • GHT';
+      ws.getCell('A1').font = { name: 'Times New Roman', size: 12, bold: true, color: { argb: 'FF2A8B37' } };
+      ws.getCell('A1').alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+
+      ws.mergeCells('C1:E3');
+      ws.getCell('C1').value = 'FORMATO INSPECCIÓN DE VEHÍCULOS';
+      ws.getCell('C1').font = { name: 'Times New Roman', size: 14, bold: true, color: { argb: 'FF111827' } };
+      ws.getCell('C1').alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+
+      ws.getCell('F1').value = 'Versión 1';
+      ws.getCell('F2').value = 'Fecha: 30/12/2024';
+      ws.getCell('F3').value = 'Página 1 de 1';
+      ['F1', 'F2', 'F3'].forEach(ref => {
+        ws.getCell(ref).font = { name: 'Times New Roman', size: 11, bold: true };
+        ws.getCell(ref).alignment = { vertical: 'middle', horizontal: 'left' };
+      });
+
+      for (let r = 1; r <= 3; r++) {
+        ws.getRow(r).height = 22;
+        for (let c = 1; c <= 6; c++) ws.getCell(r, c).border = thinBorder;
+      }
+
+      const metaRows = [
+        ['Fecha de Inspección:', data.fechaInspeccion, 'Tipo de vehículo:', data.tipoVehiculo, 'Placa:', data.placaVehiculo],
+        ['Tarjeta de propiedad:', data.tarjetaPropiedad, 'Conductor:', data.nombreConductor, 'Modelo:', data.modeloVehiculo],
+        ['Fecha tecnicomecánica:', data.fechaTecno, 'Licencia conducción:', data.licenciaConductor, 'Kilometraje:', data.kilometraje],
+        ['Vencimiento SOAT:', data.fechaSoat, 'Último cambio aceite:', data.fechaAceite, 'Ruta / Empresa:', data.rutaEmpresa],
+        ['Último mantenimiento:', data.ultimoMantenimiento, 'Elaboró:', data.nombreElabora, 'Marcas diagrama:', data.marcasDiagrama]
+      ];
+
+      let currentRow = 5;
+      metaRows.forEach(mRow => {
+        const row = ws.getRow(currentRow);
+        row.height = 24;
+        mRow.forEach((val, idx) => {
+          const cell = row.getCell(idx + 1);
+          cell.value = val || '';
+          const isLabel = idx % 2 === 0;
+          cell.font = { name: 'Times New Roman', size: 11, bold: isLabel };
+          cell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true };
+          cell.border = thinBorder;
+          if (isLabel) {
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF9FAFB' } };
+          }
+        });
+        currentRow++;
+      });
+
+      currentRow++;
+
+      const headerRow = ws.getRow(currentRow);
+      headerRow.height = 28;
+      ['CATEGORÍA', 'LISTA DE CHEQUEO', 'BUEN ESTADO', 'MAL ESTADO', 'N / A', 'OBSERVACIONES'].forEach((h, idx) => {
+        const cell = headerRow.getCell(idx + 1);
+        cell.value = h;
+        cell.font = { name: 'Times New Roman', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
+        cell.fill = greenHeaderFill;
+        cell.border = thinBorder;
+        cell.alignment = { vertical: 'middle', horizontal: idx <= 1 || idx === 5 ? 'left' : 'center', wrapText: true };
+      });
+      currentRow++;
+
+      const grouped = [];
+      data.items.forEach(it => {
+        const lastGroup = grouped[grouped.length - 1];
+        if (!lastGroup || lastGroup.categoria !== it.categoria) {
+          grouped.push({ categoria: it.categoria, rows: [it] });
+        } else {
+          lastGroup.rows.push(it);
+        }
+      });
+
+      grouped.forEach(group => {
+        const startRow = currentRow;
+        group.rows.forEach(it => {
+          const row = ws.getRow(currentRow);
+          const isBad = it.estado === 'MALO';
+          const isGood = it.estado === 'BUENO';
+          row.height = it.observacion && it.observacion.length > 45 ? 34 : 24;
+
+          const values = [
+            group.categoria,
+            it.item,
+            isGood ? 'X' : '',
+            isBad ? 'X' : '',
+            it.estado === 'NA' ? 'X' : '',
+            it.observacion || ''
+          ];
+
+          values.forEach((val, colIdx) => {
+            const cell = row.getCell(colIdx + 1);
+            cell.value = val;
+            cell.border = thinBorder;
+            cell.alignment = { vertical: 'middle', horizontal: colIdx >= 2 && colIdx <= 4 ? 'center' : 'left', wrapText: true };
+
+            if (colIdx === 0) {
+              cell.font = { name: 'Times New Roman', size: 10, bold: true, color: { argb: 'FF111827' } };
+              cell.fill = sectionFill;
+            } else if (colIdx === 3 && isBad) {
+              cell.font = { name: 'Times New Roman', size: 11, bold: true, color: { argb: 'FFB91C1C' } };
+              cell.fill = badRowFill;
+            } else if (isBad) {
+              cell.font = { name: 'Times New Roman', size: 11, bold: colIdx === 5, color: { argb: 'FF7F1D1D' } };
+              cell.fill = badRowFill;
+            } else if (isGood) {
+              cell.font = { name: 'Times New Roman', size: 11, bold: colIdx === 2, color: { argb: 'FF111827' } };
+              cell.fill = goodRowFill;
+            } else {
+              cell.font = { name: 'Times New Roman', size: 11, color: { argb: 'FF111827' } };
+            }
+          });
+
+          currentRow++;
+        });
+
+        const endRow = currentRow - 1;
+        if (endRow > startRow) {
+          ws.mergeCells(`A${startRow}:A${endRow}`);
+          ws.getCell(`A${startRow}`).alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+        }
+      });
+
+      currentRow++;
+
+      ws.mergeCells(`A${currentRow}:F${currentRow}`);
+      ws.getCell(`A${currentRow}`).value = `OBSERVACIONES GENERALES: ${data.observacionesGenerales || 'Sin novedades adicionales.'}`;
+      ws.getCell(`A${currentRow}`).font = { name: 'Times New Roman', size: 11, bold: false };
+      ws.getCell(`A${currentRow}`).alignment = { vertical: 'middle', horizontal: 'left', wrapText: true };
+      ws.getRow(currentRow).height = 36;
+      for (let c = 1; c <= 6; c++) ws.getCell(currentRow, c).border = thinBorder;
+      currentRow++;
+
+      ws.mergeCells(`A${currentRow}:C${currentRow}`);
+      ws.mergeCells(`D${currentRow}:F${currentRow}`);
+      ws.getCell(`A${currentRow}`).value = `CONDUCTOR: ${data.nombreConductor || ''}  |  C.C.: ${data.ccConductor || ''}`;
+      ws.getCell(`D${currentRow}`).value = `JEFE INMEDIATO / SST  |  C.C.: ${data.ccJefe || ''}`;
+      [ws.getCell(`A${currentRow}`), ws.getCell(`D${currentRow}`)].forEach(cell => {
+        cell.font = { name: 'Times New Roman', size: 11, bold: true };
+        cell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true };
+      });
+      ws.getRow(currentRow).height = 28;
+      for (let c = 1; c <= 6; c++) ws.getCell(currentRow, c).border = thinBorder;
+
+      const buffer = await wb.xlsx.writeBuffer();
+      const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const link = document.createElement('a');
+      const placa = data.placaVehiculo || 'SIN_PLACA';
+      const fecha = data.fechaInspeccion || new Date().toISOString().slice(0, 10);
+      link.href = URL.createObjectURL(blob);
+      link.download = `Inspeccion_GHT_${placa}_${fecha}.xlsx`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(link.href);
+    }
+
+    function nuevoRegistro() {
+      if (!confirm('¿Limpiar todos los campos para iniciar una nueva inspección?')) return;
+      document.querySelectorAll('input[type="text"], input[type="number"], input[type="date"], textarea').forEach(el => el.value = '');
+      document.getElementById('fechaInspeccion').value = new Date().toISOString().slice(0, 10);
+      Object.keys(itemStates).forEach(k => { itemStates[k] = { status: '', obs: '' }; });
+      clearDiagram();
+      clearSig('sigConductor');
+      clearSig('sigJefe');
+      renderChecklist();
+    }
+
+    function openConfigModal() {
+      document.getElementById('scriptUrlInput').value = getActiveScriptUrl();
+      document.getElementById('configModal').classList.remove('hidden');
+    }
+    function closeConfigModal() {
+      document.getElementById('configModal').classList.add('hidden');
+    }
+    function saveConfigUrl() {
+      const url = document.getElementById('scriptUrlInput').value.trim();
+      localStorage.setItem(STORAGE_URL_KEY, url);
+      closeConfigModal();
+      updateBadge(Boolean(url), url ? '● Conectado a Sheet' : '● Modo Local');
+      consultarSheetRecords();
+    }
+    function updateBadge(connected, text) {
+      const b = document.getElementById('sync-badge');
+      b.textContent = text;
+      b.className = connected
+        ? 'px-3 py-1.5 rounded-full bg-green-100 text-green-800 font-semibold border border-green-300'
+        : 'px-3 py-1.5 rounded-full bg-gray-100 text-gray-700 font-semibold border border-gray-300';
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('fechaInspeccion').value = new Date().toISOString().slice(0, 10);
+      renderChecklist();
+      drawVehicleDiagram();
+      initSignatureCanvas('sigConductor');
+      initSignatureCanvas('sigJefe');
+      consultarSheetRecords();
+
+      const activeUrl = getActiveScriptUrl();
+      if (activeUrl) updateBadge(true, '● Conectado a Sheet');
+
+      document.getElementById('vehicleDiagram').addEventListener('click', (e) => {
+        const rect = e.target.getBoundingClientRect();
+        defectCircles.push({
+          x: (e.clientX - rect.left) * (e.target.width / rect.width),
+          y: (e.clientY - rect.top) * (e.target.height / rect.height)
+        });
+        drawVehicleDiagram();
+      });
+    });
+  </script>
+</body>
+</html>
